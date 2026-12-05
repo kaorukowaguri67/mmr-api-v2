@@ -18,6 +18,8 @@ export async function loginToPsynet(
   versioning: VersionConfiguration,
 ): Promise<PsynetAuth> {
   const credentials = auth.get();
+  const version = versioning.get();
+
   const body = {
     Platform: "Epic",
     PlayerName: "",
@@ -25,7 +27,7 @@ export async function loginToPsynet(
     Language: "INT",
     AuthTicket: credentials.accessToken,
     BuildRegion: "",
-    FeatureSet: versioning.get().featureSet,
+    FeatureSet: version.featureSet,
     Device: "PC",
     bSkipAuth: false,
     bSetAsPrimaryAccount: true,
@@ -40,20 +42,21 @@ export async function loginToPsynet(
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        PsyBuildID: versioning.get().buildId,
+        PsyBuildID: version.buildId,
         PsyRequestID: "PsyNetMessage_X_1",
         PsySig: generatePsySig(JSON.stringify(body)),
         PsyEnvironment: "Prod",
         "User-Agent":
-          "RL Win/260602.75104.519749 gzip (x86_64-pc-win32) curl-7.67.0 Schannel",
-        PsyBuildSecret: versioning.get().buildSecret,
+          "RL Win/260918.75141.528314 gzip (x86_64-pc-win32) curl-7.67.0 Schannel",
+        PsyBuildSecret: version.buildSecret,
       },
       body: JSON.stringify(body),
     },
   );
 
   const json:
-    { Result: PsynetAuth } | { Error: { Type: string; Message: string } } =
+    | { Result: PsynetAuth }
+    | { Error: { Type: string; Message: string } } =
     await response.json();
 
   if ("Result" in json) {
@@ -69,7 +72,8 @@ export async function loginToPsynet(
       `got refreshable error (${json.Error.Type}). refreshing.`,
       "warn",
     );
-    auth.refresh();
+
+    await auth.refresh();
     return loginToPsynet(auth, versioning);
   }
 
